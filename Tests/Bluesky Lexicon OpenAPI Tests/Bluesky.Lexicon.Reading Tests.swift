@@ -92,6 +92,57 @@
         }
 
         @Test
+        func `gives a record its own name as $type, alone and in a union, as one schema`() throws {
+            let lexicons = [
+                try Self.lexicon(
+                    "com.example.post",
+                    ["main": ["type": "record", "record": ["type": "object", "required": ["text"], "properties": ["text": ["type": "string"]]]]]
+                ),
+                try Self.lexicon(
+                    "com.example.defs",
+                    [
+                        "page": [
+                            "type": "object",
+                            "properties": [
+                                "first": ["type": "ref", "ref": "com.example.post"],
+                                "any": ["type": "union", "refs": ["com.example.post"]],
+                            ],
+                        ]
+                    ]
+                ),
+            ]
+            let reading = try Bluesky.Lexicon.Reading(lexicons)
+            let post = Self.schema(reading, "com.example.post")
+            #expect(post?["properties"]?["$type"]?["const"] == "com.example.post")
+            #expect(post?["required"] == ["$type", "text"])
+            #expect(Self.schema(reading, "com.example.post.member") == nil)
+            let page = Self.schema(reading, "com.example.defs.page")
+            #expect(page?["properties"]?["first"]?["$ref"] == "#/components/schemas/com.example.post")
+            #expect(page?["properties"]?["any"]?["oneOf"]?.array?.first?["$ref"] == "#/components/schemas/com.example.post")
+        }
+
+        @Test
+        func `passes on the format of a text, a link's included`() throws {
+            let lexicon = try Self.lexicon(
+                "com.example.defs",
+                [
+                    "item": [
+                        "type": "object",
+                        "properties": [
+                            "who": ["type": "string", "format": "did"],
+                            "when": ["type": "string", "format": "datetime"],
+                            "what": ["type": "cid-link"],
+                        ],
+                    ]
+                ]
+            )
+            let item = Self.schema(try Bluesky.Lexicon.Reading([lexicon]), "com.example.defs.item")
+            #expect(item?["properties"]?["who"]?["format"] == "did")
+            #expect(item?["properties"]?["when"]?["format"] == "date-time")
+            #expect(item?["properties"]?["what"]?["properties"]?["$link"]?["format"] == "cid")
+        }
+
+        @Test
         func `keeps known values open in a reply and drops them from a parameter`() throws {
             let reading = try Bluesky.Lexicon.Reading(try Self.lexicons())
             let operation = reading.document.value["paths"]?["/xrpc/com.example.getNote"]?["get"]

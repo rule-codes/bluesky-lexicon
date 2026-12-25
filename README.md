@@ -34,7 +34,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ## Editions
 
-Reads Lexicon version 1. Subscriptions are read as values but left out of the OpenAPI description, and each is named. Permission sets are not read.
+Reads Lexicon version 1. Subscriptions are read as values but left out of the OpenAPI description, and each is named. Permission sets are not read. A record's schema requires `$type` with its own name, so a generated record always sends it and checks it when read.
 
 ## Interface
 

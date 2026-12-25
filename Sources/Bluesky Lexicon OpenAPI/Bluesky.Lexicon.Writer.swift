@@ -10,6 +10,8 @@
 
             let keys: Set<String>
 
+            let records: Set<String>
+
             var tagged: Set<String> = []
 
             var untagged: Set<String> = []
@@ -31,19 +33,21 @@
         init(_ lexicons: [Bluesky.Lexicon.Document]) throws(Bluesky.Lexicon.Reading.Error) {
             let lexicons = lexicons.sorted { $0.id < $1.id }
             var keys: Set<String> = []
+            var records: Set<String> = []
             for lexicon in lexicons {
                 for entry in lexicon.definitions {
                     switch entry.definition {
                     case .schema, .record:
                         let key = Self.key(lexicon.id, entry.name)
                         guard keys.insert(key).inserted else { throw .duplicate(key) }
+                        if case .record = entry.definition { records.insert(key) }
 
                     case .query, .procedure, .subscription, .permissions:
                         break
                     }
                 }
             }
-            self.init(lexicons: lexicons, keys: keys)
+            self.init(lexicons: lexicons, keys: keys, records: records)
         }
 
         static func key(_ lexicon: String, _ name: String) -> String {
@@ -122,16 +126,17 @@
                 let key = Self.key(lexicon.id, entry.name)
                 var written = try self.schema(schema, in: lexicon.id)
                 if case .token = schema.kind {
-                    written["const"] = .string(entry.name == "main" ? lexicon.id : "\(lexicon.id)#\(entry.name)")
+                    written["const"] = .string(Self.tag(lexicon.id, entry.name))
                 }
-                if tagged.contains(key), case .object = schema.kind {
+                if records.contains(key), case .object = schema.kind {
+                    schemas[key] = .object(Self.tagged(written, Self.tag(lexicon.id, entry.name)))
+                } else if tagged.contains(key), case .object = schema.kind {
                     let member = member(key)
                     if member != key {
                         guard !keys.contains(member) else { throw .duplicate(member) }
                         schemas[key] = .object(written)
                     }
-                    let tag = entry.name == "main" ? lexicon.id : "\(lexicon.id)#\(entry.name)"
-                    schemas[member] = .object(Self.tagged(written, tag))
+                    schemas[member] = .object(Self.tagged(written, Self.tag(lexicon.id, entry.name)))
                 } else {
                     schemas[key] = .object(written)
                 }
@@ -141,8 +146,12 @@
             }
         }
 
+        private static func tag(_ lexicon: String, _ name: String) -> String {
+            name == "main" ? lexicon : "\(lexicon)#\(name)"
+        }
+
         private func member(_ key: String) -> String {
-            untagged.contains(key) ? "\(key).member" : key
+            untagged.contains(key) && !records.contains(key) ? "\(key).member" : key
         }
 
         private static func tagged(_ schema: IETF.RFC.`8259`.Object, _ tag: String) -> IETF.RFC.`8259`.Object {
