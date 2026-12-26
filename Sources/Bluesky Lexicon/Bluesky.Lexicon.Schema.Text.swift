@@ -1,3 +1,5 @@
+public import Cardinal
+
 extension Bluesky.Lexicon.Schema {
 
     public struct Text: Sendable, Hashable {
@@ -12,11 +14,11 @@ extension Bluesky.Lexicon.Schema {
 
         public var known: [String]
 
-        public var minimum: Int?
+        public var minimum: Cardinal?
 
-        public var maximum: Int?
+        public var maximum: Cardinal?
 
-        public var graphemes: Int?
+        public var graphemes: Cardinal?
 
         public init(
             format: String? = nil,
@@ -24,9 +26,9 @@ extension Bluesky.Lexicon.Schema {
             constant: String? = nil,
             values: [String] = [],
             known: [String] = [],
-            minimum: Int? = nil,
-            maximum: Int? = nil,
-            graphemes: Int? = nil
+            minimum: Cardinal? = nil,
+            maximum: Cardinal? = nil,
+            graphemes: Cardinal? = nil
         ) {
             self.format = format
             self.fallback = fallback
@@ -49,9 +51,9 @@ extension Bluesky.Lexicon.Schema.Text {
             constant: try fields.string("const"),
             values: try fields.strings("enum"),
             known: try fields.strings("knownValues"),
-            minimum: try fields.integer("minLength"),
-            maximum: try fields.integer("maxLength"),
-            graphemes: try fields.integer("maxGraphemes")
+            minimum: try fields.count("minLength"),
+            maximum: try fields.count("maxLength"),
+            graphemes: try fields.count("maxGraphemes")
         )
     }
 }

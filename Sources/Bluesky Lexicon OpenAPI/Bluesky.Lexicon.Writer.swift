@@ -1,5 +1,6 @@
 #if OpenAPI
     import Bluesky_Lexicon
+    import Cardinal
     import OpenAPI
 
     extension Bluesky.Lexicon {
@@ -289,7 +290,7 @@
                 Self.put(integer.fallback, "default", &written)
                 Self.put(integer.constant, "const", &written)
                 if !integer.values.isEmpty {
-                    written["enum"] = .array(.init(integer.values.map { .number(.init($0)) }))
+                    written["enum"] = .array(.init(integer.values.map { .number($0) }))
                 }
 
             case .string(let text):
@@ -368,8 +369,16 @@
 
         private static func reference(_ key: String) -> String { "#/components/schemas/\(key)" }
 
-        private static func put(_ value: Int?, _ name: String, _ object: inout IETF.RFC.`8259`.Object) {
-            if let value { object[name] = .number(.init(value)) }
+        private static func put(
+            _ value: IETF.RFC.`8259`.Number?,
+            _ name: String,
+            _ object: inout IETF.RFC.`8259`.Object
+        ) {
+            if let value { object[name] = .number(value) }
+        }
+
+        private static func put(_ value: Cardinal?, _ name: String, _ object: inout IETF.RFC.`8259`.Object) {
+            if let value { object[name] = .number(.init(UInt(value))) }
         }
 
         private static func text(_ text: Bluesky.Lexicon.Schema.Text, open: Bool) -> IETF.RFC.`8259`.Object {

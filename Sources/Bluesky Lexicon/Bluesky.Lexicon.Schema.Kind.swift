@@ -1,3 +1,5 @@
+public import Cardinal
+
 extension Bluesky.Lexicon.Schema {
 
     public indirect enum Kind: Sendable, Hashable {
@@ -8,13 +10,13 @@ extension Bluesky.Lexicon.Schema {
 
         case string(Bluesky.Lexicon.Schema.Text)
 
-        case bytes(minimum: Int?, maximum: Int?)
+        case bytes(minimum: Cardinal?, maximum: Cardinal?)
 
         case link
 
-        case blob(accept: [String], maximum: Int?)
+        case blob(accept: [String], maximum: Cardinal?)
 
-        case array(Bluesky.Lexicon.Schema, minimum: Int?, maximum: Int?)
+        case array(Bluesky.Lexicon.Schema, minimum: Cardinal?, maximum: Cardinal?)
 
         case object(Bluesky.Lexicon.Schema.Object)
 
@@ -36,15 +38,15 @@ extension Bluesky.Lexicon.Schema.Kind {
         case "boolean": self = .boolean(try Bluesky.Lexicon.Schema.Flag(fields))
         case "integer": self = .integer(try Bluesky.Lexicon.Schema.Integer(fields))
         case "string": self = .string(try Bluesky.Lexicon.Schema.Text(fields))
-        case "bytes": self = .bytes(minimum: try fields.integer("minLength"), maximum: try fields.integer("maxLength"))
+        case "bytes": self = .bytes(minimum: try fields.count("minLength"), maximum: try fields.count("maxLength"))
         case "cid-link": self = .link
-        case "blob": self = .blob(accept: try fields.strings("accept"), maximum: try fields.integer("maxSize"))
+        case "blob": self = .blob(accept: try fields.strings("accept"), maximum: try fields.count("maxSize"))
 
         case "array":
             self = .array(
                 try Bluesky.Lexicon.Schema(try fields.required("items"), at: fields.path("items")),
-                minimum: try fields.integer("minLength"),
-                maximum: try fields.integer("maxLength")
+                minimum: try fields.count("minLength"),
+                maximum: try fields.count("maxLength")
             )
 
         case "object", "params": self = .object(try Bluesky.Lexicon.Schema.Object(fields))

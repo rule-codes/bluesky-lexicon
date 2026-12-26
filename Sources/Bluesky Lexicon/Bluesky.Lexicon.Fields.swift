@@ -1,3 +1,5 @@
+import Cardinal
+import Ordinal
 extension Bluesky.Lexicon {
 
     struct Fields {
@@ -34,10 +36,20 @@ extension Bluesky.Lexicon.Fields {
         return text
     }
 
-    func integer(_ name: String) throws(Bluesky.Lexicon.Error) -> Int? {
+    func integer(_ name: String) throws(Bluesky.Lexicon.Error) -> IETF.RFC.`8259`.Number? {
         guard let value = object[name] else { return nil }
-        guard let number = value.number?.int else { throw .unexpected(at: path(name)) }
+        guard let number = value.number, number.int != nil else { throw .unexpected(at: path(name)) }
         return number
+    }
+
+    func count(_ name: String) throws(Bluesky.Lexicon.Error) -> Cardinal? {
+        guard let number = try integer(name) else { return nil }
+        guard let count = number.int.flatMap(UInt.init(exactly:)) else { throw .unexpected(at: path(name)) }
+        return Cardinal(count)
+    }
+
+    func ordinal(_ name: String) throws(Bluesky.Lexicon.Error) -> Ordinal? {
+        try count(name).map(Ordinal.init)
     }
 
     func flag(_ name: String) throws(Bluesky.Lexicon.Error) -> Bool? {

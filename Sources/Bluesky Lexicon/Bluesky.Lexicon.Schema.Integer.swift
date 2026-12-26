@@ -1,23 +1,25 @@
+public import IETF_RFC_8259
+
 extension Bluesky.Lexicon.Schema {
 
     public struct Integer: Sendable, Hashable {
 
-        public var minimum: Int?
+        public var minimum: IETF.RFC.`8259`.Number?
 
-        public var maximum: Int?
+        public var maximum: IETF.RFC.`8259`.Number?
 
-        public var fallback: Int?
+        public var fallback: IETF.RFC.`8259`.Number?
 
-        public var constant: Int?
+        public var constant: IETF.RFC.`8259`.Number?
 
-        public var values: [Int]
+        public var values: [IETF.RFC.`8259`.Number]
 
         public init(
-            minimum: Int? = nil,
-            maximum: Int? = nil,
-            fallback: Int? = nil,
-            constant: Int? = nil,
-            values: [Int] = []
+            minimum: IETF.RFC.`8259`.Number? = nil,
+            maximum: IETF.RFC.`8259`.Number? = nil,
+            fallback: IETF.RFC.`8259`.Number? = nil,
+            constant: IETF.RFC.`8259`.Number? = nil,
+            values: [IETF.RFC.`8259`.Number] = []
         ) {
             self.minimum = minimum
             self.maximum = maximum
@@ -31,9 +33,9 @@ extension Bluesky.Lexicon.Schema {
 extension Bluesky.Lexicon.Schema.Integer {
 
     init(_ fields: Bluesky.Lexicon.Fields) throws(Bluesky.Lexicon.Error) {
-        var values: [Int] = []
+        var values: [IETF.RFC.`8259`.Number] = []
         for value in try fields.list("enum") {
-            guard let number = value.number?.int else { throw .unexpected(at: fields.path("enum")) }
+            guard let number = value.number, number.int != nil else { throw .unexpected(at: fields.path("enum")) }
             values.append(number)
         }
         self.init(

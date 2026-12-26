@@ -53,4 +53,11 @@ struct `Bluesky.Lexicon.Document Tests` {
             try Bluesky.Lexicon.Document(["lexicon": 2, "id": "com.example.note", "defs": [:]])
         }
     }
+
+    @Test
+    func `refuses a negative length`() {
+        #expect(throws: Bluesky.Lexicon.Error.self) {
+            try Self.document(["main": ["type": "string", "maxLength": -1]])
+        }
+    }
 }

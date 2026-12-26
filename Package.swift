@@ -30,6 +30,8 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/bluesky-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/openapi", branch: "main"),
         .package(url: "https://github.com/rule-codes/command", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
@@ -40,12 +42,15 @@ let package = Package(
             dependencies: [
                 .product(name: "Bluesky", package: "bluesky-publications"),
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Ordinal", package: "ordinal"),
             ]
         ),
         .target(
             name: "Bluesky Lexicon OpenAPI",
             dependencies: [
                 .target(name: "Bluesky Lexicon"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "OpenAPI", package: "openapi"),
             ]
         ),
