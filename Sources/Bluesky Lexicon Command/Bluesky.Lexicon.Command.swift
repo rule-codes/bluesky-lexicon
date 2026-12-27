@@ -5,7 +5,7 @@
 
     extension Bluesky.Lexicon {
 
-        public struct Command: Sendable, Hashable, Command::Command.`Protocol` {
+        public struct Command: Hashable, Command::Command.`Protocol` {
 
             public var lexicons: String
 

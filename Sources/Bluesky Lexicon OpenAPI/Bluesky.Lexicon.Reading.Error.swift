@@ -13,4 +13,7 @@
             case description(OpenAPI.Error)
         }
     }
+
+    extension Bluesky.Lexicon.Reading.Error: Swift.Equatable {}
+    extension Bluesky.Lexicon.Reading.Error: Swift.Hashable {}
 #endif
