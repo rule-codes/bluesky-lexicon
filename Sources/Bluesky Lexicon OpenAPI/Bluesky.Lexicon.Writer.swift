@@ -56,10 +56,11 @@
         }
 
         func target(_ reference: String, in lexicon: String) throws(Bluesky.Lexicon.Reading.Error) -> String {
-            let document = reference.prefix { $0 != "#" }
-            let fragment = reference.drop { $0 != "#" }
-            let owner = document.isEmpty ? lexicon : String(document)
-            let name = fragment.isEmpty ? "main" : String(fragment.dropFirst().prefix { $0 != "#" })
+            let hash = UInt8(ascii: "#")
+            let document = reference.utf8.prefix { $0 != hash }
+            let fragment = reference.utf8.dropFirst(document.count)
+            let owner = document.isEmpty ? lexicon : String(Substring(document))
+            let name = fragment.isEmpty ? "main" : String(Substring(fragment.dropFirst().prefix { $0 != hash }))
             let key = Self.key(owner, name)
             guard keys.contains(key) else { throw .unresolved(reference, in: lexicon) }
             return key
