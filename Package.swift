@@ -28,6 +28,7 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/bluesky-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
@@ -44,6 +45,7 @@ let package = Package(
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Ordinal", package: "ordinal"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .target(

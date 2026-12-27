@@ -1,5 +1,8 @@
+import Product_Macro
+
 extension Bluesky.Lexicon {
 
+    @Memberwise
     public struct Call: Sendable, Hashable {
 
         public var description: String?
@@ -10,21 +13,7 @@ extension Bluesky.Lexicon {
 
         public var output: Bluesky.Lexicon.Body?
 
-        public var errors: [Bluesky.Lexicon.Refusal]
-
-        public init(
-            description: String? = nil,
-            parameters: Bluesky.Lexicon.Schema.Object? = nil,
-            input: Bluesky.Lexicon.Body? = nil,
-            output: Bluesky.Lexicon.Body? = nil,
-            errors: [Bluesky.Lexicon.Refusal] = []
-        ) {
-            self.description = description
-            self.parameters = parameters
-            self.input = input
-            self.output = output
-            self.errors = errors
-        }
+        public var errors: [Bluesky.Lexicon.Refusal] = []
     }
 }
 

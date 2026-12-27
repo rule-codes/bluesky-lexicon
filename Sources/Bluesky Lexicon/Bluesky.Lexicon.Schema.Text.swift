@@ -1,7 +1,9 @@
 public import Cardinal
+import Product_Macro
 
 extension Bluesky.Lexicon.Schema {
 
+    @Memberwise
     public struct Text: Sendable, Hashable {
 
         public var format: String?
@@ -10,35 +12,15 @@ extension Bluesky.Lexicon.Schema {
 
         public var constant: String?
 
-        public var values: [String]
+        public var values: [String] = []
 
-        public var known: [String]
+        public var known: [String] = []
 
         public var minimum: Cardinal?
 
         public var maximum: Cardinal?
 
         public var graphemes: Cardinal?
-
-        public init(
-            format: String? = nil,
-            fallback: String? = nil,
-            constant: String? = nil,
-            values: [String] = [],
-            known: [String] = [],
-            minimum: Cardinal? = nil,
-            maximum: Cardinal? = nil,
-            graphemes: Cardinal? = nil
-        ) {
-            self.format = format
-            self.fallback = fallback
-            self.constant = constant
-            self.values = values
-            self.known = known
-            self.minimum = minimum
-            self.maximum = maximum
-            self.graphemes = graphemes
-        }
     }
 }
 

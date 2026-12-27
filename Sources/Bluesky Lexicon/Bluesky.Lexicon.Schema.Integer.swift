@@ -1,7 +1,9 @@
 public import IETF_RFC_8259
+import Product_Macro
 
 extension Bluesky.Lexicon.Schema {
 
+    @Memberwise
     public struct Integer: Sendable, Hashable {
 
         public var minimum: IETF.RFC.`8259`.Number?
@@ -12,21 +14,7 @@ extension Bluesky.Lexicon.Schema {
 
         public var constant: IETF.RFC.`8259`.Number?
 
-        public var values: [IETF.RFC.`8259`.Number]
-
-        public init(
-            minimum: IETF.RFC.`8259`.Number? = nil,
-            maximum: IETF.RFC.`8259`.Number? = nil,
-            fallback: IETF.RFC.`8259`.Number? = nil,
-            constant: IETF.RFC.`8259`.Number? = nil,
-            values: [IETF.RFC.`8259`.Number] = []
-        ) {
-            self.minimum = minimum
-            self.maximum = maximum
-            self.fallback = fallback
-            self.constant = constant
-            self.values = values
-        }
+        public var values: [IETF.RFC.`8259`.Number] = []
     }
 }
 
