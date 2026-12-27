@@ -56,9 +56,10 @@
         }
 
         func target(_ reference: String, in lexicon: String) throws(Bluesky.Lexicon.Reading.Error) -> (key: String, tag: String) {
-            let parts = reference.split(separator: "#", omittingEmptySubsequences: false).map(String.init)
-            let owner = parts[0].isEmpty ? lexicon : parts[0]
-            let name = parts.count > 1 ? parts[1] : "main"
+            let document = reference.prefix { $0 != "#" }
+            let fragment = reference.drop { $0 != "#" }
+            let owner = document.isEmpty ? lexicon : String(document)
+            let name = fragment.isEmpty ? "main" : String(fragment.dropFirst().prefix { $0 != "#" })
             let key = Self.key(owner, name)
             guard keys.contains(key) else { throw .unresolved(reference, in: lexicon) }
             return (key, name == "main" ? owner : "\(owner)#\(name)")
@@ -160,8 +161,8 @@
             type["type"] = "string"
             type["const"] = .string(tag)
             var properties = IETF.RFC.`8259`.Object([(key: "$type", value: .object(type))])
-            for (name, value) in schema["properties"]?.object ?? IETF.RFC.`8259`.Object() where name != "$type" {
-                properties[name] = value
+            if let written = schema["properties"]?.object {
+                for (name, value) in written where name != "$type" { properties[name] = value }
             }
             var required: [IETF.RFC.`8259`.Value] = ["$type"]
             required += schema["required"]?.array.map(Array.init) ?? []

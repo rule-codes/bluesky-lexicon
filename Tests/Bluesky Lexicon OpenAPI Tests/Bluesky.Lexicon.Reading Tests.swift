@@ -209,5 +209,200 @@
             )
             #expect(throws: (any Swift.Error).self) { try Bluesky.Lexicon.Reading([lexicon]) }
         }
+
+        @Test(arguments: [
+            ("com.example.defs", "com.example.defs"),
+            ("com.example.defs#main", "com.example.defs"),
+            ("com.example.defs#item", "com.example.defs.item"),
+            ("#item", "com.example.note.item"),
+            ("#main", "com.example.note"),
+        ])
+        func `reads a reference as a lexicon and a name in it`(reference: String, key: String) throws {
+            let types: IETF.RFC.`8259`.Value = ["main": ["type": "token"], "item": ["type": "token"]]
+            let user = try Self.lexicon(
+                "com.example.note",
+                ["main": ["type": "token"], "item": ["type": "token"], "user": ["type": "ref", "ref": .string(reference)]]
+            )
+            let reading = try Bluesky.Lexicon.Reading([user, try Self.lexicon("com.example.defs", types)])
+            #expect(Self.schema(reading, "com.example.note.user") == ["$ref": .string("#/components/schemas/\(key)")])
+        }
+
+        @Test(arguments: ["", "#", "#gone", "com.example.gone", "com.example.note#", "##"])
+        func `names a reference that no lexicon defines`(reference: String) throws {
+            let lexicon = try Self.lexicon("com.example.note", ["user": ["type": "ref", "ref": .string(reference)]])
+            #expect(throws: Bluesky.Lexicon.Reading.Error.unresolved(reference, in: "com.example.note")) {
+                try Bluesky.Lexicon.Reading([lexicon])
+            }
+        }
+
+        @Test
+        func `refuses two schemas of one name`() throws {
+            let lexicon = try Self.lexicon("com.example.note", ["main": ["type": "token"]])
+            #expect(throws: Bluesky.Lexicon.Reading.Error.duplicate("com.example.note")) {
+                try Bluesky.Lexicon.Reading([lexicon, lexicon])
+            }
+        }
+
+        @Test
+        func `refuses a schema that has the name of a member's second schema`() throws {
+            let lexicon = try Self.lexicon(
+                "com.example.defs",
+                [
+                    "note": ["type": "object"],
+                    "note.member": ["type": "token"],
+                    "first": ["type": "ref", "ref": "#note"],
+                    "any": ["type": "union", "refs": ["#note"]],
+                ]
+            )
+            #expect(throws: Bluesky.Lexicon.Reading.Error.duplicate("com.example.defs.note.member")) {
+                try Bluesky.Lexicon.Reading([lexicon])
+            }
+        }
+
+        @Test
+        func `passes on why OpenAPI refuses the description`() throws {
+            let lexicon = try Self.lexicon("com example", ["main": ["type": "token"], "user": ["type": "ref", "ref": "#main"]])
+            let error = #expect(throws: Bluesky.Lexicon.Reading.Error.self) { try Bluesky.Lexicon.Reading([lexicon]) }
+            guard case .description = error else {
+                Issue.record("not a refused description")
+                return
+            }
+        }
+
+        @Test
+        func `writes nothing for a permission set`() throws {
+            let reading = try Bluesky.Lexicon.Reading([try Self.lexicon("com.example.all", ["main": ["type": "permission-set"]])])
+            #expect(reading.document.value["paths"] == [:])
+            #expect(reading.document.value["components"]?["schemas"] == [:])
+            #expect(reading.unread.isEmpty)
+        }
+
+        @Test
+        func `orders the calls by the names of their lexicons`() throws {
+            let reading = try Bluesky.Lexicon.Reading([
+                try Self.lexicon("com.example.b", ["main": ["type": "query"]]),
+                try Self.lexicon("com.example.a", ["main": ["type": "query"]]),
+            ])
+            #expect(reading.queries == ["com.example.a", "com.example.b"])
+        }
+
+        @Test
+        func `writes a call in full`() throws {
+            let lexicon = try Self.lexicon(
+                "com.example.send",
+                [
+                    "main": [
+                        "type": "procedure", "description": "Sends.",
+                        "parameters": [
+                            "type": "params", "required": ["to"],
+                            "properties": ["to": ["type": "string", "description": "Who."], "dry": ["type": "boolean"]],
+                        ],
+                        "input": ["encoding": "application/json", "description": "A note.", "schema": ["type": "unknown"]],
+                        "output": ["encoding": "*/*", "description": "Sent."],
+                        "errors": [["name": "Full"]],
+                    ]
+                ]
+            )
+            let reading = try Bluesky.Lexicon.Reading([lexicon])
+            let expected: IETF.RFC.`8259`.Value = [
+                "openapi": "3.1.0",
+                "info": ["title": "AT Protocol Lexicon", "version": "1"],
+                "paths": [
+                    "/xrpc/com.example.send": [
+                        "post": [
+                            "description": "Sends.",
+                            "operationId": "com.example.send",
+                            "parameters": [
+                                [
+                                    "name": "to", "in": "query", "description": "Who.", "required": true,
+                                    "style": "form", "explode": true,
+                                    "schema": ["type": "string", "description": "Who."],
+                                ],
+                                [
+                                    "name": "dry", "in": "query", "required": false,
+                                    "style": "form", "explode": true,
+                                    "schema": ["type": "boolean"],
+                                ],
+                            ],
+                            "requestBody": [
+                                "description": "A note.",
+                                "content": ["application/json": ["schema": ["type": "object"]]],
+                                "required": true,
+                            ],
+                            "responses": [
+                                "200": [
+                                    "description": "Sent.",
+                                    "content": ["*/*": ["schema": ["type": "string", "format": "binary"]]],
+                                ]
+                            ],
+                            "x-errors": [["name": "Full"]],
+                        ]
+                    ]
+                ],
+                "components": ["schemas": [:]],
+            ]
+            #expect(reading.document.value == expected)
+        }
+
+        @Test
+        func `writes each kind of schema in full`() throws {
+            let lexicon = try Self.lexicon(
+                "com.example.defs",
+                [
+                    "main": ["type": "token", "description": "A mark."],
+                    "mark": ["type": "token"],
+                    "flag": ["type": "boolean", "default": true, "const": false],
+                    "text": [
+                        "type": "string", "default": "a", "const": "b", "knownValues": ["a", "b"],
+                        "minLength": 1, "maxLength": 20, "maxGraphemes": 2,
+                    ],
+                    "both": ["type": "string", "enum": ["a"], "knownValues": ["b"]],
+                    "bytes": ["type": "bytes"],
+                    "list": ["type": "array", "items": ["type": "integer"], "minLength": 0, "maxLength": 5],
+                    "none": ["type": "union", "refs": []],
+                    "any": ["type": "array", "items": ["type": "union", "refs": ["#mark", "#tagged"]]],
+                    "tagged": [
+                        "type": "object", "required": ["a"], "nullable": ["a"],
+                        "properties": ["$type": ["type": "string"], "a": ["type": "unknown"]],
+                    ],
+                ]
+            )
+            let reading = try Bluesky.Lexicon.Reading([lexicon])
+            let expected: IETF.RFC.`8259`.Value = [
+                "com.example.defs": ["type": "string", "description": "A mark.", "const": "com.example.defs"],
+                "com.example.defs.mark": ["type": "string", "const": "com.example.defs#mark"],
+                "com.example.defs.flag": ["type": "boolean", "default": true, "const": false],
+                "com.example.defs.text": [
+                    "type": "string", "minLength": 1, "maxLength": 20, "x-maxGraphemes": 2,
+                    "default": "a", "const": "b", "enum": ["a", "b"], "x-knownValues": ["a", "b"],
+                ],
+                "com.example.defs.both": ["type": "string", "enum": ["a"], "x-knownValues": ["b"]],
+                "com.example.defs.bytes": [
+                    "type": "object",
+                    "properties": ["$bytes": ["type": "string", "format": "byte"]],
+                    "required": ["$bytes"],
+                ],
+                "com.example.defs.list": ["type": "array", "items": ["type": "integer"], "minItems": 0, "maxItems": 5],
+                "com.example.defs.none": ["type": "object"],
+                "com.example.defs.any": [
+                    "type": "array",
+                    "items": [
+                        "oneOf": [
+                            ["$ref": "#/components/schemas/com.example.defs.mark"],
+                            ["$ref": "#/components/schemas/com.example.defs.tagged"],
+                        ]
+                    ],
+                ],
+                "com.example.defs.tagged": [
+                    "type": "object",
+                    "properties": [
+                        "$type": ["type": "string", "const": "com.example.defs#tagged"],
+                        "a": ["anyOf": [["type": "object"], ["type": "null"]]],
+                    ],
+                    "required": ["$type", "a"],
+                ],
+            ]
+            #expect(reading.document.value["components"]?["schemas"] == expected)
+        }
     }
 #endif
