@@ -55,14 +55,14 @@
             name == "main" ? lexicon : "\(lexicon).\(name)"
         }
 
-        func target(_ reference: String, in lexicon: String) throws(Bluesky.Lexicon.Reading.Error) -> (key: String, tag: String) {
+        func target(_ reference: String, in lexicon: String) throws(Bluesky.Lexicon.Reading.Error) -> String {
             let document = reference.prefix { $0 != "#" }
             let fragment = reference.drop { $0 != "#" }
             let owner = document.isEmpty ? lexicon : String(document)
             let name = fragment.isEmpty ? "main" : String(fragment.dropFirst().prefix { $0 != "#" })
             let key = Self.key(owner, name)
             guard keys.contains(key) else { throw .unresolved(reference, in: lexicon) }
-            return (key, name == "main" ? owner : "\(owner)#\(name)")
+            return key
         }
 
         mutating func write() throws(Bluesky.Lexicon.Reading.Error) {
@@ -92,7 +92,7 @@
         private mutating func tag(_ schema: Bluesky.Lexicon.Schema, in lexicon: String) throws(Bluesky.Lexicon.Reading.Error) {
             switch schema.kind {
             case .union(let references, _):
-                for reference in references { tagged.insert(try target(reference, in: lexicon).key) }
+                for reference in references { tagged.insert(try target(reference, in: lexicon)) }
 
             case .array(let items, _, _):
                 try tag(items, in: lexicon)
@@ -101,7 +101,7 @@
                 for property in object.properties { try tag(property.schema, in: lexicon) }
 
             case .reference(let reference):
-                untagged.insert(try target(reference, in: lexicon).key)
+                untagged.insert(try target(reference, in: lexicon))
 
             case .boolean, .integer, .string, .bytes, .link, .blob, .token, .unknown:
                 break
@@ -319,7 +319,7 @@
                 written["type"] = "string"
 
             case .reference(let reference):
-                written["$ref"] = .string(Self.reference(try target(reference, in: lexicon).key))
+                written["$ref"] = .string(Self.reference(try target(reference, in: lexicon)))
 
             case .union(let references, _):
                 guard !references.isEmpty else {
@@ -329,7 +329,7 @@
                 var members: [IETF.RFC.`8259`.Value] = []
                 for reference in references {
                     var member = IETF.RFC.`8259`.Object()
-                    let key = try target(reference, in: lexicon).key
+                    let key = try target(reference, in: lexicon)
                     member["$ref"] = .string(Self.reference(self.member(key)))
                     members.append(.object(member))
                 }
