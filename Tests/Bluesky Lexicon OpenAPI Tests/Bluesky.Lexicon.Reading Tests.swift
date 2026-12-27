@@ -160,6 +160,48 @@
         }
 
         @Test
+        func `writes the bounds, choices and default of an integer`() throws {
+            let lexicon = try Self.lexicon(
+                "com.example.defs",
+                ["size": ["type": "integer", "minimum": 1, "maximum": 9, "default": 3, "const": 3, "enum": [3, 5]]]
+            )
+            let size = Self.schema(try Bluesky.Lexicon.Reading([lexicon]), "com.example.defs.size")
+            #expect(size?["minimum"] == 1)
+            #expect(size?["maximum"] == 9)
+            #expect(size?["default"] == 3)
+            #expect(size?["const"] == 3)
+            #expect(size?["enum"] == [3, 5])
+        }
+
+        @Test
+        func `writes the choices of a text and the object a blob is sent as`() throws {
+            let lexicon = try Self.lexicon(
+                "com.example.defs",
+                [
+                    "sort": ["type": "string", "enum": ["new", "old"]],
+                    "file": ["type": "blob"],
+                ]
+            )
+            let reading = try Bluesky.Lexicon.Reading([lexicon])
+            #expect(Self.schema(reading, "com.example.defs.sort")?["enum"] == ["new", "old"])
+            let file = Self.schema(reading, "com.example.defs.file")
+            #expect(file?["required"] == ["$type", "ref", "mimeType", "size"])
+            #expect(file?["properties"]?["$type"]?["const"] == "blob")
+            #expect(file?["properties"]?["ref"]?["properties"]?["$link"]?["format"] == "cid")
+        }
+
+        @Test
+        func `lists the errors a query names`() throws {
+            let lexicon = try Self.lexicon(
+                "com.example.getNote",
+                ["main": ["type": "query", "errors": [["name": "NotFound", "description": "No note."]]]]
+            )
+            let reading = try Bluesky.Lexicon.Reading([lexicon])
+            let errors = reading.document.value["paths"]?["/xrpc/com.example.getNote"]?["get"]?["x-errors"]
+            #expect(errors == [["name": "NotFound", "description": "No note."]])
+        }
+
+        @Test
         func `refuses a reference that no lexicon defines`() throws {
             let lexicon = try Self.lexicon(
                 "com.example.note",

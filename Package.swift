@@ -80,6 +80,7 @@ let package = Package(
             name: "Bluesky Lexicon Command Tests",
             dependencies: [
                 .target(name: "Bluesky Lexicon Command"),
+                .product(name: "Command", package: "command", condition: .when(traits: ["Command"])),
                 .product(name: "File System", package: "file-system", condition: .when(traits: ["Command"])),
                 .product(name: "File System Test Support", package: "file-system", condition: .when(traits: ["Command"])),
             ]

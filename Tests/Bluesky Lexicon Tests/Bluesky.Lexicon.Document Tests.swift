@@ -60,4 +60,12 @@ struct `Bluesky.Lexicon.Document Tests` {
             try Self.document(["main": ["type": "string", "maxLength": -1]])
         }
     }
+
+    @Test
+    func `reads the revision of a lexicon`() throws {
+        let document = try Bluesky.Lexicon.Document(
+            ["lexicon": 1, "id": "com.example.note", "revision": 2, "defs": ["main": ["type": "token"]]]
+        )
+        #expect(document.revision == 2)
+    }
 }
