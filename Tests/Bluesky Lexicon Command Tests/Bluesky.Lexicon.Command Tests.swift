@@ -1,4 +1,5 @@
 #if Command
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     import Bluesky_Lexicon_Command
@@ -8,7 +9,7 @@
 
     @Suite
     struct `Bluesky.Lexicon.Command Tests` {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `writes the description of a folder of lexicons`() async throws {
             try await File.Directory.temporary { (directory: File.Directory) async throws(any Swift.Error) in
                 let root = String(directory.path)
@@ -45,7 +46,7 @@
         }
 
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: [
                 ("{", nil),
                 (#"{"lexicon":1}"#, ": #: id is missing"),
@@ -86,7 +87,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `prints the calls it wrote and each subscription it left unread`() async throws {
             try await File.Directory.temporary { (directory: File.Directory) async throws(any Swift.Error) in
                 let root = String(directory.path)
