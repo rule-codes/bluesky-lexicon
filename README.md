@@ -1,5 +1,7 @@
 # bluesky-lexicon
 
+Not affiliated with or endorsed by Bluesky.
+
 Use this package when you read Lexicon, the format in which Bluesky and the AT Protocol describe their API, or when you generate a client of an XRPC API from it.
 
 Class: standard.
